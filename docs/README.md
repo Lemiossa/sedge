@@ -57,6 +57,16 @@ Fluxo: BIOS -> stage1 -> stage2 (FAT12, E820, A20, GDT, paginação) -> `kmain()
 
 `int 0x81`: yield (`sys_yield`).
 
+## Documentação por área
+
+- [Memória (PMM/VMM/Heap)](memoria.md)
+- [Escalonador, processos e threads](escalonador.md)
+- [Syscalls](syscalls.md)
+- [IPC](ipc.md)
+- [VFS](vfs.md)
+- [Initrd](initrd.md)
+- [Debug e saída](debug.md)
+
 ## Estrutura do código
 
 | Caminho | Conteúdo |
@@ -70,7 +80,6 @@ Fluxo: BIOS -> stage1 -> stage2 (FAT12, E820, A20, GDT, paginação) -> `kmain()
 | `include/`, `kernel/include/` | headers públicos/internos |
 | `initrd/` | gerador da imagem e programa `init` |
 
-## Estado atual
+## Estado
 
-Funciona: boot, PMM/VMM/heap, interrupções básicas, escalonador round-robin, syscalls principais, IPC por mailbox, initrd/init.  
-Incompleto/WIP: VFS/RAMFS, `SYS_MAP/UNMAP`, validação de ponteiros de usuário, teclado, limpeza completa de zombies/processos. Veja `TODO.md`.
+Base funcional: boot, PMM/VMM/heap, interrupções, escalonador round-robin, syscalls principais, IPC por mailbox, initrd/init. Para pendências, veja `TODO.md`.
