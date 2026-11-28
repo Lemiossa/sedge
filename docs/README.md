@@ -1,14 +1,14 @@
 # Documentação do Sedge
 
-Documentação técnica completa do sistema operacional **Sedge** (v0.27.0, i686). Os documentos descrevem o estado atual do código — inclusive partes incompletas e bugs conhecidos — e usam português, com nomes de funções/variáveis mantidos em inglês conforme a convenção do projeto.
+Documentação técnica do sistema operacional **Sedge** (i686). Os documentos descrevem o estado atual do código — inclusive partes incompletas e bugs conhecidos — e usam português, com nomes de funções/variáveis mantidos em inglês conforme a convenção do projeto.
 
 ## Índice
 
 ### Comece aqui
 
 1. [Visão geral](visao-geral.md) — arquitetura, mapa de memória, componentes e fluxo de boot
-2. [Kernel: estrutura e inicialização](kernel.md) — sequência exata de `kmain()`
-3. [Estado atual e pendências](estado-atual.md) — o que funciona, o que falta, bugs e histórico
+2. [Kernel: estrutura e inicialização](kernel.md) — inicialização do kernel
+3. [Estado atual e pendências](estado-atual.md) — o que funciona, o que falta e bugs conhecidos
 
 ### Boot e build
 
@@ -39,7 +39,7 @@ Documentação técnica completa do sistema operacional **Sedge** (v0.27.0, i686
 - Blocos `c`/`asm` reproduzem assinaturas e estruturas **exatamente como estão no código**.
 - Diagramas usam Mermaid e podem ser renderizados no GitHub ou em editores compatíveis.
 - "`🚧`" indica código inacabado; "`⚠️`" indica código funcional com limitações relevantes.
-- A versão de referência é a do `Makefile` raiz; o histórico detalhado está em [`CHANGELOG.md`](../CHANGELOG.md).
+- A versão do build vem da variável `VERSION` no [`Makefile`](../Makefile) raiz; o histórico de versões fica apenas no [`CHANGELOG.md`](../CHANGELOG.md). Os documentos não fixam números de versão.
 
 ## Mapa rápido de um subsistema para o documento
 
@@ -73,7 +73,7 @@ Documentação técnica completa do sistema operacional **Sedge** (v0.27.0, i686
 ## Documentos de referência do repositório
 
 - [`README.md`](../README.md) — visão introdutória e instruções de compilação
-- [`CHANGELOG.md`](../CHANGELOG.md) — todas as versões, da v0.27.0 à v0.1.0
+- [`CHANGELOG.md`](../CHANGELOG.md) — histórico de versões
 - [`TODO.md`](../TODO.md) — pendências
 - [`IDEAS.md`](../IDEAS.md) — ideias de evolução
 - [`LICENSE`](../LICENSE) — MIT

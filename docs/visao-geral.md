@@ -2,13 +2,15 @@
 
 ## O que é o Sedge
 
-Sedge é um **sistema operacional hobby** para x86 (i686), escrito em C11 e NASM, com bootloader próprio, kernel em *higher-half*, multitarefa preemptiva em nível de usuário, syscalls por `int 0x80`, IPC por mailboxes e um VFS em construção. A versão atual do `Makefile` é **0.27.0** (27/11/2026). O projeto é distribuído sob a [licença MIT](../LICENSE) e sua documentação e código são escritos em português desde 22/10/2026.
+Sedge é um sistema operacional hobby para x86 (i686), escrito em C11 e NASM. Tem bootloader próprio, kernel em *higher-half*, multitarefa preemptiva em nível de usuário, syscalls por `int 0x80`, IPC por mailboxes e um VFS em construção.
+
+Código e documentação são escritos em português; nomes de funções e variáveis permanecem em inglês. O projeto é distribuído sob a [licença MIT](../LICENSE). A versão do build vem da variável `VERSION` no [`Makefile`](../Makefile) raiz; o histórico fica no [`CHANGELOG.md`](../CHANGELOG.md).
 
 | Característica | Valor |
 |---|---|
 | Arquitetura alvo | i686 (`-m32`), CPU 386+ |
 | Boot | BIOS, setor de boot próprio (sem Multiboot) |
-| Imagem | FAT12 de 1,44 MiB (`Sedge_i686-0.27.0_debug.img`) |
+| Imagem | FAT12 de 1,44 MiB (`Sedge_i686-<versão>[_debug].img`) |
 | Kernel | ELF32 convertido em binário, VMA `0xC0010000` |
 | Paginação | 4 KiB, diretório recursivo, offset `0xC0000000` |
 | Escalonamento | round-robin por tick de 10 ms (100 Hz) |
@@ -19,14 +21,13 @@ Sedge é um **sistema operacional hobby** para x86 (i686), escrito em C11 e NASM
 
 ```mermaid
 flowchart TD
-    bios["BIOS"] --> s1["Stage 1 @ 0x7C00<br/>62 setores via INT 13h CHS"]
-    s1 --> s2["Stage 2 @ 0x7E00<br/>CPU 386+, EDD, FAT12"]
-    s2 --> load["Carrega KERNEL.SYS @ 0x10000<br/>e INITRD @ 0x50000"]
-    load --> e820["Coleta E820 @ 0x500"]
-    e820 --> pm["Modo protegido + paginação<br/>PD[768] → higher-half"]
-    pm --> k["Kernel _start @ 0xC0010000<br/>kmain"]
-    k --> init["initrd → /init.sys → PID 1 em 0x400000"]
-    init --> idle["kmain: hlt loop<br/>reaper acorda a cada 5 s"]
+    bios["BIOS"] --> s1["Stage 1"]
+    s1 --> s2["Stage 2: FAT12 + E820"]
+    s2 --> load["Carrega KERNEL.SYS e INITRD"]
+    load --> pm["Modo protegido + paginação higher-half"]
+    pm --> k["Kernel: kmain()"]
+    k --> init["initrd → /init.sys → PID 1 em ring 3"]
+    init --> idle["kmain: hlt loop + thread reaper"]
 ```
 
 ## Mapa de memória
@@ -71,7 +72,7 @@ flowchart TD
 | Initrd e programa `init` | [initrd.md](initrd.md) | formato da imagem, PID 1 |
 | Biblioteca comum e tipos | [biblioteca.md](biblioteca.md) | string, queue, bitmap, `vsnprintf` |
 | Saída e depuração | [saida-e-debug.md](saida-e-debug.md) | `printk`, VGA, serial |
-| Estado atual, pendências e histórico | [estado-atual.md](estado-atual.md) | bugs, TODO, versões |
+| Estado atual e pendências | [estado-atual.md](estado-atual.md) | o que funciona, bugs e TODO |
 | Termos e conceitos | [glossario.md](glossario.md) | referência rápida |
 
 ## Modelo de execução
@@ -88,24 +89,21 @@ A saída de todas as mensagens do kernel é duplicada entre o terminal VGA e a s
 
 ```text
 Sedge/
-├── bootloader/          stage1 e stage2 em NASM + Makefiles
-├── include/             headers compartilhados (kernel, lib e usuário)
-│   └── arch/i686/       syscall.h da API de usuário
-├── kernel/
-│   ├── include/         headers internos (sched, drivers, VFS, IPC...)
-│   └── src/
-│       ├── arch/i686/   entry, GDT, IDT, TSS, PMM, VMM, E820, syscalls
-│       └── sched/       escalonador, processos e threads
-├── lib/src/             biblioteca comum (libglobal)
-├── initrd/
-│   ├── make-initrd      gerador Python da imagem
-│   └── init/            programa de usuário `init`
+├── bootloader/          stage1 e stage2 em NASM
+├── include/             headers compartilhados
+├── kernel/              kernel, camada i686 e escalonador
+├── lib/                 biblioteca comum
+├── initrd/              gerador da imagem e programa init
+├── docs/                esta documentação
 ├── Makefile             build raiz, imagem e alvos QEMU
+├── README.md            introdução e compilação
 ├── CHANGELOG.md         histórico de versões
-├── TODO.md / IDEAS.md   pendências e ideias
-└── docs/                esta documentação
+├── RULES.md             regras de contribuição
+└── TODO.md / IDEAS.md   pendências e ideias
 ```
+
+O índice de arquivos-fonte por subsistema está em [docs/README.md](README.md#índice-de-arquivos-fonte).
 
 ## Estado do projeto
 
-A base do sistema funciona de ponta a ponta: o bootloader carrega o kernel e o initrd, o kernel inicializa memória e interrupções, cria o PID 0 com a thread reaper e o PID 1 com `/init.sys`, que termina com status 42. VFS e RAMFS ainda estão em desenvolvimento, `sys_map`/`sys_unmap` são stubs, não há teclado nem page fault com demand paging, e a validação de ponteiros de usuário está pendente. A lista completa está em [estado-atual.md](estado-atual.md).
+A base do sistema funciona de ponta a ponta: o bootloader carrega o kernel e o initrd, o kernel inicializa memória e interrupções, cria o PID 0 com a thread reaper e o PID 1 com `/init.sys`. VFS e RAMFS ainda estão em desenvolvimento, `sys_map`/`sys_unmap` são stubs, não há teclado nem page fault com demand paging, e a validação de ponteiros de usuário está pendente. A lista completa está em [estado-atual.md](estado-atual.md).

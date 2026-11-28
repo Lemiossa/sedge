@@ -18,12 +18,12 @@ A documentação técnica completa está em [`docs/`](docs/README.md):
 - NASM
 - dosfstools
 - mtools
-- GCC 15.2.0 (compilador cruzado) para a arquitetura especificada (com libgcc e binutils 2.45)
-- Python 3.11
+- GCC cruzado para i686-elf (com libgcc) e binutils
+- Python 3
 
 ### Opcional
-- QEMU (opcional, para testes)
-- GDB 17.2 (opcional, para depuração)
+- QEMU (para testes)
+- GDB cruzado (para depuração)
 
 ## Requesitos para rodar
 
@@ -36,9 +36,9 @@ A documentação técnica completa está em [`docs/`](docs/README.md):
 make
 ```
 
-Isso produz `build/images/Sedge-<version>.img`, em que a versão vem da variável
-`VERSION` no `Makefile` da raiz. Tanto o kernel quanto o bootloader recebem as
-macros `NAME` e `VERSION` em tempo de compilação.
+Isso produz `build/images/Sedge_i686-<versão>[_debug].img`, em que `<versão>` vem
+da variável `VERSION` no `Makefile` da raiz. Tanto o kernel quanto o bootloader
+recebem as macros `NAME` e `VERSION` em tempo de compilação.
 
 ## Execução
 
@@ -85,15 +85,16 @@ Dependências para compilar o compilador cruzado:
 
 Para mais informações, consulte o [Guia de Instalação do GCC](https://gcc.gnu.org/install/).
 
-Você pode compilar o compilador cruzado usando os seguintes comandos:
+Os comandos abaixo são um modelo: defina as versões que deseja usar antes de executá-los.
 
 ### binutils
 ```bash
+BINUTILS_VERSION=<versão>
 mkdir -p ~/cross
 cd ~/cross
-wget https://ftp.gnu.org/gnu/binutils/binutils-2.45.tar.gz
-tar -xvf binutils-2.45.tar.gz
-cd binutils-2.45
+wget "https://ftp.gnu.org/gnu/binutils/binutils-${BINUTILS_VERSION}.tar.gz"
+tar -xvf "binutils-${BINUTILS_VERSION}.tar.gz"
+cd "binutils-${BINUTILS_VERSION}"
 mkdir build
 cd build
 ../configure --target=i686-elf \
@@ -108,10 +109,11 @@ sudo make install
 
 ### gcc
 ```bash
+GCC_VERSION=<versão>
 cd ~/cross
-wget https://ftp.gnu.org/gnu/gcc/gcc-15.2.0/gcc-15.2.0.tar.gz
-tar -xvf gcc-15.2.0.tar.gz
-cd gcc-15.2.0
+wget "https://ftp.gnu.org/gnu/gcc/gcc-${GCC_VERSION}/gcc-${GCC_VERSION}.tar.gz"
+tar -xvf "gcc-${GCC_VERSION}.tar.gz"
+cd "gcc-${GCC_VERSION}"
 mkdir build
 cd build
 ../configure \
@@ -129,10 +131,11 @@ sudo make install-target-libgcc
 
 ### gdb
 ```bash
+GDB_VERSION=<versão>
 cd ~/cross
-wget https://ftp.gnu.org/gnu/gdb/gdb-17.2.tar.gz
-tar -xvf gdb-17.2.tar.gz
-cd gdb-17.2
+wget "https://ftp.gnu.org/gnu/gdb/gdb-${GDB_VERSION}.tar.gz"
+tar -xvf "gdb-${GDB_VERSION}.tar.gz"
+cd "gdb-${GDB_VERSION}"
 mkdir build
 cd build
 ../configure --target=i686-elf \
@@ -147,11 +150,7 @@ sudo make install
 
 ## Tradução
 
-Este projeto foi traduzido para o português brasileiro com o auxílio de uma inteligência artificial, com o objetivo de agilizar o processo, que, se feito manualmente, demandaria muito mais tempo.
-
-Inicialmente em inglês, no entanto, sou brasileiro.
-
-A partir de **22/10/2026** esse projeto será escrito em português, com exceção de nomes de funções e variaveis.
+O projeto adota o português brasileiro para código e documentação; nomes de funções e variáveis permanecem em inglês. A tradução inicial foi feita com auxílio de inteligência artificial.
 
 ## Licença
 

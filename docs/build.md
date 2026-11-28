@@ -10,27 +10,28 @@
 - dosfstools (`mkfs.fat`)
 - mtools (`mcopy`)
 - compilador cruzado GCC i686-elf (com libgcc) e binutils
-- Python 3.11
+- Python 3
 
 ### Opcionais
 
 - QEMU (`qemu-system-i386`)
 - GDB cruzado (`i686-elf-gdb`)
 
-O guia de compilação do compilador cruzado (binutils 2.45, GCC 15.2.0, GDB 17.2) está no [README.md](../README.md#compilador-cruzado). Para executar em hardware real: CPU 386+ e BIOS com extensões INT 13h (EDD).
+O guia de compilação do compilador cruzado está no [README.md](../README.md#compilador-cruzado). Para executar em hardware real: CPU 386+ e BIOS com extensões INT 13h (EDD).
 
 ## Variáveis e artefatos
 
 ```make
 ARCH     := i686
-VERSION  := 0.27.0
 NAME     := Sedge
 DEBUG    ?= 1
 ```
 
+`VERSION` é definida apenas no `Makefile` raiz e exportada para os subprojetos; os documentos usam `<versão>` como marcador.
+
 | Variável | `DEBUG=1` (padrão) | `DEBUG!=1` |
 |---|---|---|
-| Imagem | `build/images/Sedge_i686-0.27.0_debug.img` | `build/images/Sedge_i686-0.27.0.img` |
+| Imagem | `build/images/Sedge_i686-<versão>_debug.img` | `build/images/Sedge_i686-<versão>.img` |
 | Bootloader | `build/bin/bootloader_debug.bin` | `build/bin/bootloader.bin` |
 | Kernel | `build/bin/kernel_debug.bin` (+ `.elf`) | `build/bin/kernel.bin` (+ `.elf`) |
 | Biblioteca | `build/lib/global_lib.a` | idem |
@@ -51,7 +52,7 @@ flowchart TD
     lib --> krn
     krn --> img
     imgrd --> img
-    img --> out["Sedge_i686-0.27.0_debug.img"]
+    img --> out["Sedge_i686-&lt;versão&gt;[_debug].img"]
 ```
 
 Cada subprojeto é invocado com `FORCE`, portanto recompila sempre. Os arquivos `.d` gerados por `-MD` são incluídos com `-include` (exceto no bootloader, cujo `INCLUDES` está quebrado — veja [limitações](#limitações-conhecidas)).
@@ -70,7 +71,7 @@ CFLAGS = -std=c11 -Wall -Wextra \
 
 | Componente | Flags extras |
 |---|---|
-| Kernel | `-m32`, `-DKERNEL`, `-DNAME=\"Sedge\"`, `-DVERSION=\"0.27.0\"`, includes de `include/`, `kernel/include/`, `kernel/include/arch/i686/`, `include/arch/i686/` |
+| Kernel | `-m32`, `-DKERNEL`, `-DNAME=\"Sedge\"`, `-DVERSION=\"$(VERSION)\"`, includes de `include/`, `kernel/include/`, `kernel/include/arch/i686/`, `include/arch/i686/` |
 | Lib | `-m32`, `-DNAME`, `-DVERSION`, include de `include/` |
 | Init | `-m32`, sem `-DKERNEL`, mesmas includes do kernel |
 | Bootloader | `nasm -f bin -I<srcdir> -DNAME=\"...\" -DVERSION=\"...\"` |
@@ -84,15 +85,15 @@ Outras arquiteturas além de i686/x86_64 geram `$(error Arquitetura nao suportad
 Ordem exata em `$(IMAGE)`:
 
 ```bash
-mkdir -p build/images build/imgroot
-cp build/bin/kernel_debug.bin build/imgroot/kernel.sys
-cp build/bin/initrd build/imgroot/initrd
-dd if=/dev/zero of=build/images/Sedge_i686-0.27.0_debug.img bs=1K count=1440 status=none
-mkfs.fat -F 12 -n SEDGE -R 64 build/images/Sedge_i686-0.27.0_debug.img
-mcopy -i <imagem> -s build/imgroot/* ::
-dd if=build/bin/bootloader_debug.bin of=<imagem> bs=1 count=3 conv=notrunc
-dd if=build/bin/bootloader_debug.bin of=<imagem> bs=1 skip=62 seek=62 count=386 conv=notrunc
-dd if=build/bin/bootloader_debug.bin of=<imagem> bs=1 skip=512 seek=512 conv=notrunc
+mkdir -p $(IMGDIR) $(IMGROOT)
+cp $(KERNEL) $(IMGROOT)/kernel.sys
+cp $(INITRD) $(IMGROOT)/initrd
+dd if=/dev/zero of=$(IMAGE) bs=1K count=1440 status=none
+mkfs.fat -F 12 -n SEDGE -R 64 $(IMAGE)
+mcopy -i $(IMAGE) -s $(IMGROOT)/* ::
+dd if=$(BOOTLOADER) of=$(IMAGE) bs=1 count=3 conv=notrunc
+dd if=$(BOOTLOADER) of=$(IMAGE) bs=1 skip=62 seek=62 count=386 conv=notrunc
+dd if=$(BOOTLOADER) of=$(IMAGE) bs=1 skip=512 seek=512 conv=notrunc
 ```
 
 O que cada `dd` preserva/injeta:
@@ -160,7 +161,6 @@ O README descreve um `compile_commands.json` mantido **manualmente** na raiz, co
 3. `DEPDIR` é declarado nos sub-Makefiles mas não usado; `INCLUDES` em `stage1`/`stage2` concatena `$(CURDIR)` com um caminho já absoluto e fica vazio (mascarado pelo `FORCE`).
 4. `initrd/init/Makefile` depende de `PROJ` exportado pelo Makefile raiz; executá-lo isoladamente procura a biblioteca em `initrd/build/lib/global_lib.a` e falha.
 5. `qemu-gdb` não está em `.PHONY`.
-6. O README está desatualizado quanto ao nome da imagem (`Sedge-<versão>.img`) e à descrição da imagem como FAT16 — o real é FAT12 com nome `Sedge_i686-<versão>[_debug].img`.
 
 ## Ver também
 

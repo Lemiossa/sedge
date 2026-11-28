@@ -88,7 +88,7 @@ bits 16
 ### Detecção da CPU
 
 - **`check_286`**: empilha flags, tenta zerar os bits 12–15 com `popf`, lê de volta; se não zeram, é 8086/186.
-- **`check_386`**: tenta ligar os bits 12–14; só 386+ permite isso em modo real. Em 286, cai em `halt` (correção registrada na v0.20.1).
+- **`check_386`**: tenta ligar os bits 12–14; só 386+ permite isso em modo real. Em 286, cai em `halt`.
 
 ### Módulos e funções
 

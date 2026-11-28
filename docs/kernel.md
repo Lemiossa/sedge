@@ -114,6 +114,6 @@ Todas passam por `printk()` e aparecem **duplicadas** no console e na serial ([s
 
 ## Observações
 
-- Não há testes de demonstração de heap, VFS, IPC ou exceções em `kmain` (o teste de divisão por zero foi removido na v0.23.0).
+- Não há testes de demonstração de heap, VFS, IPC ou exceções em `kmain`.
 - O esqueleto de RAMFS vive em `kmain.c` (`ramfs_init`, `ramfs_open`, `ramfs_close`), mas `ramfs_init()` nunca é chamada e o código está incompleto — veja [vfs.md](vfs.md#ramfs-em-andamento).
 - `kmain` é `void kmain(void)`: o bootloader não passa nenhum argumento por registrador.

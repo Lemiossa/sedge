@@ -1,6 +1,6 @@
-# Estado atual, pendências e histórico
+# Estado atual e pendências
 
-> Este documento consolida o que **funciona**, o que está **incompleto** e os **problemas conhecidos** do código em `master` (v0.27.0). A referência oficial de versões é o [`CHANGELOG.md`](../CHANGELOG.md).
+> Este documento consolida o que **funciona**, o que está **incompleto** e os **problemas conhecidos** do código atual. A lista de pendências é [`TODO.md`](../TODO.md); o histórico de versões é [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Matriz de status
 
@@ -13,7 +13,7 @@
 | GDT/IDT/TSS/exceções | ✅ funcional | user DPL 3, dump de 16 bytes em EIP |
 | PIC/PIT/timer | ⚠️ parcial | só IRQ0; sem teclado |
 | Escalonador | ⚠️ parcial | round-robin; limpeza de zombies e processos incompleta |
-| Syscalls | ⚠️ parcial | 8 de 10 despachadas; sem validação de usuário |
+| Syscalls | ⚠️ parcial | nem todas as syscalls são despachadas; sem validação de usuário |
 | IPC | ⚠️ parcial | mailbox funcional; sem travamento e sem filtro de tipo |
 | Initrd + `init` | ✅ funcional | `/init.sys` → PID 1, `SYS_EXIT(42)` |
 | VFS | 🚧 em construção | camada de despacho com validação de callbacks e API de `stat`/`unmount`; nenhum FS montado |
@@ -22,15 +22,7 @@
 
 ## Pendências explícitas
 
-[`TODO.md`](../TODO.md):
-
-- [ ] `copy_from_user` e `copy_to_user`
-- [ ] `is_in_user_range`
-- [x] VFS básico (camada de despacho; sem filesystem funcional)
-- [x] Colocar `handle_type_t type` em `stat_t`
-- [ ] Fazer `vfs_check_fs()` não rejeitar filesystems sem todas as operações
-
-> O item do `vfs_check_fs()` segue marcado como pendente em [`TODO.md`](../TODO.md), embora a validação já tenha sido flexibilizada para aceitar `fs_t` com callbacks parciais.
+A referência é [`TODO.md`](../TODO.md): validação de ponteiros de usuário, ajustes no VFS (`vfs_check_fs`, `vfs_create`, `vfs_open`, `vfs_unmount`) e `ring_buffer_peek_idx` na biblioteca.
 
 [`IDEAS.md`](../IDEAS.md) registra uma ideia para **spawn de processos**: uma thread do kernel criaria processos em uma lista. Hoje o spawn é feito por `sys_nprocess()` a partir do `kmain` (e, futuramente, por qualquer processo de usuário).
 
@@ -47,8 +39,7 @@
 | A20 apenas pela porta `0x92`, sem fallback | `32bit.asm` |
 | `INCLUDES` quebrado nos Makefiles de stage1/stage2 | `bootloader/*/Makefile` |
 | `$(INIT)` indefinido no Makefile raiz; `DEPDIR` não usado | `Makefile` |
-| `compile_commands.json` documentado, mas ausente e ignorado | `README.md`, `.gitignore` |
-| README desatualizado (nome da imagem e "FAT16") | `README.md`, `CHANGELOG.md` |
+| `compile_commands.json` não é gerado por alvo Make; precisa ser mantido manualmente | `README.md`, `.gitignore` |
 
 ### Memória
 
@@ -106,28 +97,10 @@
 | `debug_log_string()` declarada, nunca implementada | `debug.h` |
 | Terminal/VGA sem checagem de limites e cor fixa `0x07` | `vga.c`, `terminal.c` |
 
-## Histórico de versões (resumo)
-
-O [`CHANGELOG.md`](../CHANGELOG.md) registra todas as versões de `v0.1.0` (27/07/2026) a `v0.27.0` (27/11/2026). Marcos principais:
-
-| Versão | Data | Marco |
-|---|---|---|
-| v0.1.0 | 27/07/2026 | bootloader 2 estágios, FAT, kernel i686 inicial |
-| v0.3.0 | 21/08/2026 | E820, PIC remapeado, compilador cruzado |
-| v0.4.0 | 22/08/2026 | PMM com bitmap |
-| v0.8.0–v0.9.0 | set/2026 | VMM `vmm_clone`, heap, PIT |
-| v0.14.0 | 03/10/2026 | multitarefa inicial com TSS e filas |
-| v0.15.2 | 25/10/2026 | serial/debug, IDT, page fault, escalonador reescrito |
-| v0.17.0 | 27/10/2026 | `int 0x80`, espaço de usuário, programa `init` |
-| v0.18.0–v0.19.0 | 31/10/2026 | estados de thread, sleep, syscalls, IPC mailbox |
-| v0.20.0–v0.21.0 | nov/2026 | checagem 386+, exceções em usuário, `-O2` |
-| v0.22.0–v0.23.3 | nov/2026 | `printk`, spinlocks, initrd, reestruturação do escalonador |
-| v0.24.0–v0.27.0 | nov/2026 | VFS: registro, mount, handles, validação de callbacks, `stat`/`unmount` e RAMFS em andamento |
-
 ## Convenções para contribuição
 
-- Código e documentação em **português** desde 22/10/2026; nomes de funções e variáveis permanecem em inglês.
-- Estilo K&R (chaves na mesma linha), indentação com tabs, includes ordenados alfabeticamente (v0.16.0).
+- Código e documentação em **português**; nomes de funções e variáveis permanecem em inglês.
+- Estilo K&R (chaves na mesma linha), indentação com tabs e includes ordenados alfabeticamente.
 - Ao adicionar um arquivo-fonte a uma lista `SRC`, atualizar também o `compile_commands.json` manual ([build.md](build.md#suporte-a-editores)).
 - Ao alterar o comportamento do kernel, atualizar o `CHANGELOG.md` e esta documentação.
 - Alterações em componentes críticos devem registrar a justificativa técnica exigida por [`RULES.md`](../RULES.md); exemplo em [vfs.md](vfs.md#justificativa-das-alterações-no-vfs).
