@@ -1,6 +1,6 @@
 # Documentação do Sedge
 
-Documentação técnica do sistema operacional **Sedge** (i686). Os documentos descrevem o estado atual do código — inclusive partes incompletas e bugs conhecidos — e usam português, com nomes de funções/variáveis mantidos em inglês conforme a convenção do projeto.
+Documentação técnica do sistema operacional **Sedge** (i686). Os documentos descrevem a arquitetura e o comportamento atuais e usam português, com nomes de funções/variáveis mantidos em inglês conforme a convenção do projeto. Pendências e bugs ficam em [`TODO.md`](../TODO.md).
 
 ## Índice
 
@@ -8,7 +8,7 @@ Documentação técnica do sistema operacional **Sedge** (i686). Os documentos d
 
 1. [Visão geral](visao-geral.md) — arquitetura, mapa de memória, componentes e fluxo de boot
 2. [Kernel: estrutura e inicialização](kernel.md) — inicialização do kernel
-3. [Estado atual e pendências](estado-atual.md) — o que funciona, o que falta e bugs conhecidos
+3. [Estado atual](estado-atual.md) — panorama do que está implementado
 
 ### Boot e build
 
@@ -51,7 +51,7 @@ Documentação técnica do sistema operacional **Sedge** (i686). Os documentos d
 | "Como uma thread é escalonada?" | [escalonador.md](escalonador.md), [interrupcoes.md](interrupcoes.md) |
 | "Como os processos conversam?" | [ipc.md](ipc.md) |
 | "Como compilo e executo?" | [build.md](build.md), [`README.md`](../README.md) |
-| "O que ainda não funciona?" | [estado-atual.md](estado-atual.md) |
+| "O que falta ou está quebrado?" | [`TODO.md`](../TODO.md) |
 
 ## Índice de arquivos-fonte
 

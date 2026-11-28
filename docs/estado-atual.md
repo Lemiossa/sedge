@@ -1,6 +1,6 @@
-# Estado atual e pendências
+# Estado atual
 
-> Este documento consolida o que **funciona**, o que está **incompleto** e os **problemas conhecidos** do código atual. A lista de pendências é [`TODO.md`](../TODO.md); o histórico de versões é [`CHANGELOG.md`](../CHANGELOG.md).
+> Este documento consolida o que **funciona**, o que está **incompleto** e os **problemas conhecidos** do código atual. Pendências em [`TODO.md`](../TODO.md); histórico de versões em [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Matriz de status
 
@@ -20,9 +20,7 @@
 | RAMFS | 🚧 esqueleto | em `kmain.c`, nunca inicializado |
 | Saída VGA/serial | ✅ funcional | mensagens duplicadas, cor fixa |
 
-## Pendências explícitas
-
-A referência é [`TODO.md`](../TODO.md): validação de ponteiros de usuário, ajustes no VFS (`vfs_check_fs`, `vfs_create`, `vfs_open`, `vfs_unmount`) e `ring_buffer_peek_idx` na biblioteca.
+## Ideias registradas
 
 [`IDEAS.md`](../IDEAS.md) registra uma ideia para **spawn de processos**: uma thread do kernel criaria processos em uma lista. Hoje o spawn é feito por `sys_nprocess()` a partir do `kmain` (e, futuramente, por qualquer processo de usuário).
 
@@ -39,7 +37,7 @@ A referência é [`TODO.md`](../TODO.md): validação de ponteiros de usuário, 
 | A20 apenas pela porta `0x92`, sem fallback | `32bit.asm` |
 | `INCLUDES` quebrado nos Makefiles de stage1/stage2 | `bootloader/*/Makefile` |
 | `$(INIT)` indefinido no Makefile raiz; `DEPDIR` não usado | `Makefile` |
-| `compile_commands.json` não é gerado por alvo Make; precisa ser mantido manualmente | `README.md`, `.gitignore` |
+| `compile_commands.json` documentado, mas ausente e ignorado | `README.md`, `.gitignore` |
 
 ### Memória
 

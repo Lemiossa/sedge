@@ -111,4 +111,4 @@ Os handlers no kernel apenas desempacotam `interrupt_context_t` e chamam `ipc_se
 
 - [Escalonador e threads](escalonador.md) — estados `THREAD_BLOCKED`, filas e `sched_ready()`
 - [Syscalls](syscalls.md) — convenção `int $0x80`
-- [Estado atual e pendências](estado-atual.md) — lista consolidada de limitações
+- [Estado atual](estado-atual.md) — lista consolidada de limitações

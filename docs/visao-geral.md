@@ -72,7 +72,7 @@ flowchart TD
 | Initrd e programa `init` | [initrd.md](initrd.md) | formato da imagem, PID 1 |
 | Biblioteca comum e tipos | [biblioteca.md](biblioteca.md) | string, queue, bitmap, `vsnprintf` |
 | Saída e depuração | [saida-e-debug.md](saida-e-debug.md) | `printk`, VGA, serial |
-| Estado atual e pendências | [estado-atual.md](estado-atual.md) | o que funciona, bugs e TODO |
+| Estado atual | [estado-atual.md](estado-atual.md) | panorama do que está implementado |
 | Termos e conceitos | [glossario.md](glossario.md) | referência rápida |
 
 ## Modelo de execução

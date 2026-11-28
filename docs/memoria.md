@@ -171,4 +171,4 @@ Em i386 o cabeçalho tem 16 bytes. A lista é duplamente ligada e ordenada por e
 - [Bootloader: paginação inicial](bootloader.md#transição-para-modo-protegido-e-paginação)
 - [Escalonador: CR3 e pilhas](escalonador.md)
 - [Biblioteca comum: bitmap](biblioteca.md#bitmap-bitmaph-header-only)
-- [Estado atual e pendências](estado-atual.md)
+- [Estado atual](estado-atual.md)

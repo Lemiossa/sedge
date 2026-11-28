@@ -187,4 +187,4 @@ Callbacks existentes: `ramfs_open()` (ainda sem corpo/retorno) e `ramfs_close()`
 
 - [Initrd](initrd.md) — origem de `/init.sys` no boot
 - [Heap](memoria.md#heap-do-kernel) — alocação usada por handles e pelo RAMFS
-- [Estado atual e pendências](estado-atual.md)
+- [Estado atual](estado-atual.md)
