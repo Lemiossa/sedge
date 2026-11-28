@@ -35,10 +35,7 @@ const char *initpath = "/init.sys";
 uintptr_t initrd_loc = 0xC0050000;
 
 // RAMFS
-typedef enum ramfs_node_type {
-	RAMFS_FILE,
-	RAMFS_DIR
-} ramfs_node_type_t;
+typedef enum ramfs_node_type { RAMFS_FILE, RAMFS_DIR } ramfs_node_type_t;
 
 typedef struct ramfs_node {
 	char *name;
@@ -57,15 +54,17 @@ typedef struct ramfs {
 
 // Close do ramfs
 int ramfs_close(void *ctx, handle_t *h) {
-	if (!ctx || !h) return -VFS_ERR_INVALID;
+	if (!ctx || !h)
+		return -VFS_ERR_INVALID;
 	heap_free(h); // Arquivo se mantem, só o handle que não
 	return VFS_ERR_OK;
 }
 
 // Open do ramfs
-// Só aceita PATH começando com / 
+// Só aceita PATH começando com /
 int ramfs_open(void *ctx, const char *path, handle_t **h) {
-	if (!ctx || !path || !h || path[0] != '/') return -VFS_ERR_INVALID;
+	if (!ctx || !path || !h || path[0] != '/')
+		return -VFS_ERR_INVALID;
 	// /boot/config
 	const char *p = (const char *)(uintptr_t)(path + 1);
 }
@@ -74,7 +73,8 @@ int ramfs_open(void *ctx, const char *path, handle_t **h) {
 // retorna 0 se sucesso
 int ramfs_init(void) {
 	fs_t *fs = heap_alloc(sizeof(*fs));
-	if (!fs) return 1;
+	if (!fs)
+		return 1;
 
 	ops_t *ops = heap_alloc(sizeof(*ops));
 	if (!ops) {
