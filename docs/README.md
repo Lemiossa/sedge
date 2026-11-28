@@ -1,79 +1,76 @@
-# Documentação do Sedge
+# Documentação
 
-Documentação técnica do sistema operacional **Sedge** (i686). Os documentos descrevem a arquitetura e o comportamento atuais e usam português, com nomes de funções/variáveis mantidos em inglês conforme a convenção do projeto. Pendências e bugs ficam em [`TODO.md`](../TODO.md).
+Referência rápida do Sedge (OS hobby x86/i686).
 
-## Índice
+## Visão geral
 
-### Comece aqui
+- Kernel em higher-half (`0xC0010000`), boot próprio (sem Multiboot), imagem FAT12 1.44 MiB.
+- Código/docs em português; nomes de funções/variáveis em inglês.
+- Detalhes de versão: `CHANGELOG.md`. Pendências: `TODO.md`.
 
-1. [Visão geral](visao-geral.md) — arquitetura, mapa de memória, componentes e fluxo de boot
-2. [Kernel: estrutura e inicialização](kernel.md) — inicialização do kernel
-3. [Estado atual](estado-atual.md) — panorama do que está implementado
+## Build e execução
 
-### Boot e build
+Requisitos: NASM, dosfstools, mtools, GCC cruzado `i686-elf` + binutils, Python 3. Opcional: QEMU, GDB.
 
-- [Bootloader](bootloader.md) — stage1/stage2, FAT12, E820, transição para 32 bits
-- [Build, execução e depuração](build.md) — Makefiles, imagem FAT12, QEMU/GDB
-- [Initrd](initrd.md) — formato da imagem e programa `init`
+```bash
+make          # gera build/images/Sedge_i686-<versão>[_debug].img
+make qemu     # roda no QEMU (serial em qemu.log)
+make qemu-ng  # QEMU sem GUI
+make clean
+```
 
-### Kernel e arquitetura
+`DEBUG=1` é o padrão. `VERSION` vem do `Makefile` raiz.
 
-- [Camada i686](arquitetura-i686.md) — entry, linker script, GDT, TSS, IDT e exceções
-- [Interrupções, PIC e PIT](interrupcoes.md) — IRQs, timer e tratadores
-- [Memória: PMM, VMM e heap](memoria.md) — bitmap, paginação, first-fit
-- [Escalonador, processos e threads](escalonador.md) — round-robin, CR3, pilhas, reaper
-- [Syscalls](syscalls.md) — `int 0x80`, convenção de registradores
+## Boot e memória
 
-### Serviços e suporte
+Fluxo: BIOS -> stage1 -> stage2 (FAT12, E820, A20, GDT, paginação) -> `kmain()` -> carrega `/init.sys` do initrd -> PID 1 em ring 3.
 
-- [IPC](ipc.md) — mailboxes, ring buffer, bloqueio
-- [VFS](vfs.md) — volumes, handles, callbacks e RAMFS em andamento
-- [Biblioteca comum e tipos](biblioteca.md) — bitmap, queue, string, `vsnprintf`
-- [Saída de texto e depuração](saida-e-debug.md) — `printk`, VGA e serial
-- [Glossário](glossario.md) — termos e conceitos
-
-## Convenções dos documentos
-
-- Caminhos relativos apontam para a raiz do repositório (por exemplo, [`kernel/src/kmain.c`](../kernel/src/kmain.c)).
-- Endereços são hexadecimais; quando há alias, a forma física e a virtual são apresentadas lado a lado (ex.: `0x10000` ↔ `0xC0010000`).
-- Blocos `c`/`asm` reproduzem assinaturas e estruturas **exatamente como estão no código**.
-- Diagramas usam Mermaid e podem ser renderizados no GitHub ou em editores compatíveis.
-- "`🚧`" indica código inacabado; "`⚠️`" indica código funcional com limitações relevantes.
-- A versão do build vem da variável `VERSION` no [`Makefile`](../Makefile) raiz; o histórico de versões fica apenas no [`CHANGELOG.md`](../CHANGELOG.md). Os documentos não fixam números de versão.
-
-## Mapa rápido de um subsistema para o documento
-
-| O que procurar | Onde estar |
+| Endereço | Uso |
 |---|---|
-| "Por onde começa o boot?" | [visão geral](visao-geral.md), [bootloader](bootloader.md), [kernel](kernel.md) |
-| "Como a memória é organizada?" | [memoria.md](memoria.md), [visão geral](visao-geral.md#mapa-de-memória) |
-| "Como uma syscall chega ao kernel?" | [syscalls.md](syscalls.md), [arquitetura-i686.md](arquitetura-i686.md#idt-e-tratadores) |
-| "Como uma thread é escalonada?" | [escalonador.md](escalonador.md), [interrupcoes.md](interrupcoes.md) |
-| "Como os processos conversam?" | [ipc.md](ipc.md) |
-| "Como compilo e executo?" | [build.md](build.md), [`README.md`](../README.md) |
-| "O que falta ou está quebrado?" | [`TODO.md`](../TODO.md) |
+| `0x0000:0x7C00` | bootloader/stage1 |
+| `0x7E00` | stage2 |
+| `0x10000` / `0xC0010000` | kernel (fís/vrt) |
+| `0x50000` / `0xC0050000` | initrd |
+| `0x500` / `0xC0000500` | mapa E820 |
+| `0xC00B8000` | VGA texto |
+| `0x400000` | imagem de usuário (`init`) |
+| `0xBFF78000`..`0xBFFFF000` | pilhas de usuário (8 slots, 64 KiB + guard) |
+| `0xE0000000` | heap do kernel |
+| `0xFFC00000` | page tables recursivas |
 
-## Índice de arquivos-fonte
+## Syscalls (`int 0x80`)
 
-| Arquivos | Documento principal |
+`EAX` = nº/retorno. Convenção em `include/arch/i686/syscall.h`.
+
+| Nº | Nome | Args principais |
+|---:|---|---|
+| 0 | `SYS_EXIT` | `ebx=status` |
+| 1 | `SYS_GETPID` | - |
+| 2 | `SYS_GETPPID` | - |
+| 3 | `SYS_NPROCESS` | `ebx=entry, ecx=n` |
+| 4 | `SYS_NTHREAD` | `ebx=entry` |
+| 5 | `SYS_SLEEP` | `ebx=ms` |
+| 6 | `SYS_SEND` | `ebx=pid, ecx=type, esi=data, edx=size` |
+| 7 | `SYS_RECEIVE` | `esi=sender_pid, edi=buffer, ebx=size` |
+| 8 | `SYS_MAP` | stub/não despachado |
+| 9 | `SYS_UNMAP` | stub/não despachado |
+
+`int 0x81`: yield (`sys_yield`).
+
+## Estrutura do código
+
+| Caminho | Conteúdo |
 |---|---|
-| `Makefile`, `kernel/Makefile`, `lib/Makefile`, `bootloader/Makefile`, `initrd/Makefile`, `initrd/init/Makefile` | [build.md](build.md) |
-| `bootloader/stage1/src/{main,console,disk}.asm`, `bootloader/stage2/src/{main,console,disk,e820,fat,32bit,config}.asm` | [bootloader.md](bootloader.md) |
-| `include/types.h`, `include/{bitmap,queue,ring_buffer,spinlock,string,vsnprintf,initrd}.h`, `lib/src/*.c` | [biblioteca.md](biblioteca.md) |
-| `include/initrd.h`, `initrd/make-initrd`, `initrd/init/src/**` | [initrd.md](initrd.md) |
-| `include/arch/i686/syscall.h`, `kernel/src/arch/i686/syscall.c` | [syscalls.md](syscalls.md) |
-| `kernel/src/kmain.c`, `kernel/src/vfs.c`, `kernel/include/vfs.h` | [kernel.md](kernel.md), [vfs.md](vfs.md) |
-| `kernel/src/arch/i686/{entry.asm,link.ld,e820.*,gdt.*,idt.*,exception.*,io.*,tss.*}` | [arquitetura-i686.md](arquitetura-i686.md) |
-| `kernel/src/arch/i686/{pmm.*,vmm.*}`, `kernel/include/arch/i686/{pmm,vmm,e820}.h`, `kernel/src/heap.c` | [memoria.md](memoria.md) |
-| `kernel/src/{pic,pit}.c`, `kernel/include/{pic,pit}.h` | [interrupcoes.md](interrupcoes.md) |
-| `kernel/src/{debug,serial,terminal,vga}.c`, `kernel/include/{debug,serial,terminal,vga,utils}.h` | [saida-e-debug.md](saida-e-debug.md) |
-| `kernel/src/ipc.c`, `kernel/include/ipc.h` | [ipc.md](ipc.md) |
-| `kernel/src/sched/*.c`, `kernel/include/sched/*.h` | [escalonador.md](escalonador.md) |
+| `bootloader/` | stage1/stage2 (NASM), FAT12, E820, entrada em 32 bits |
+| `kernel/src/kmain.c` | inicialização do kernel |
+| `kernel/src/arch/i686/` | GDT/IDT/TSS, exceções, PMM/VMM, syscalls, entry/linker |
+| `kernel/src/sched/` | processos, threads, escalonador round-robin |
+| `kernel/src/` | heap, PIC/PIT, IPC, VFS, terminal/VGA/serial/debug |
+| `lib/src/` | string, bitmap, queue, ring_buffer, vsnprintf, initrd |
+| `include/`, `kernel/include/` | headers públicos/internos |
+| `initrd/` | gerador da imagem e programa `init` |
 
-## Documentos de referência do repositório
+## Estado atual
 
-- [`README.md`](../README.md) — visão introdutória e instruções de compilação
-- [`CHANGELOG.md`](../CHANGELOG.md) — histórico de versões
-- [`TODO.md`](../TODO.md) — pendências
-- [`IDEAS.md`](../IDEAS.md) — ideias de evolução
-- [`LICENSE`](../LICENSE) — MIT
+Funciona: boot, PMM/VMM/heap, interrupções básicas, escalonador round-robin, syscalls principais, IPC por mailbox, initrd/init.  
+Incompleto/WIP: VFS/RAMFS, `SYS_MAP/UNMAP`, validação de ponteiros de usuário, teclado, limpeza completa de zombies/processos. Veja `TODO.md`.
