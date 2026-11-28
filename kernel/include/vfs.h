@@ -19,6 +19,7 @@ enum {
 	VFS_ERR_VOL_NOT_FOUND,
 	VFS_ERR_FS_NOT_FOUND,
 	VFS_ERR_OPERATION_NOT_FOUND,
+	VFS_ERR_UNKNOWN,
 };
 
 typedef enum handle_type {
@@ -65,8 +66,8 @@ struct ops {
 	ssize_t (*write)(void *ctx, handle_t *h, const void *src,
 					 size_t n); // Deve retornar um código de erro negativo ou o
 								// número de bytes positivo
-	int (*stat)(void *ctx,
-				handle_t *h, stat_t *s); // Deve retornar um código de erro negativo
+	int (*stat)(void *ctx, handle_t *h,
+				stat_t *s); // Deve retornar um código de erro negativo
 	int (*close)(void *ctx, handle_t *h);
 	// PARA TODOS OS CÓDIGOS DE ERRO, DEVE RETORNAR -ERRO.
 	// Ex: "return -VFS_ERR_NOT_FOUND;"
@@ -74,7 +75,7 @@ struct ops {
 
 struct fs {
 	char name[VFS_FILESYSTEM_NAME_LEN];
-	ops_t *ops;
+	ops_t *ops; 
 };
 
 struct vol {
@@ -89,6 +90,8 @@ struct vol {
 			 // deve ser modificado apenas pela propria lista de handlesystems
 	void *ctx;
 };
+
+// Para fs e vol: se o name[0] for 0, o fs/vol está livre
 
 // Procura um handlesystem pelo nome
 fs_t *vfs_find_fs(const char *name);
