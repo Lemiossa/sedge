@@ -393,6 +393,17 @@ int vmm_free_pages_in(uintptr_t cr3, uint32_t n, void *virt) {
 	return 0;
 }
 
+// Retorna 1 se n bytes a partir de p ta dentro do range de usuário
+// Se n=0, verifica apenas se o endereço está dentro do usuário
+int is_in_user_range(uintptr_t start, size_t n) {
+	uintptr_t end = start + n;
+	if (end < start)
+		return 0; // overflow
+	if (start < USER_START || end >= KERNEL_START)
+		return 0;
+	return 1;
+}
+
 // Inicializa o gerenciador de memoria virtual
 void vmm_init(void) {
 	kernel_cr3 = read_cr3();

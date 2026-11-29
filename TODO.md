@@ -4,7 +4,7 @@
 
 Essas funções serão feitas para resolver vulnerabilidades críticas de memória.
 
-- [ ] is_in_user_range
+- [x] is_in_user_range
 - [ ] copy_from_user e copy_to_user
 
 Devem ser aplicadas ao sys_nprocess e ao IPC, que copiam dados entre user e kernel
