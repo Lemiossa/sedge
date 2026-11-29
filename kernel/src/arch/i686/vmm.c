@@ -404,6 +404,58 @@ int is_in_user_range(uintptr_t start, size_t n) {
 	return 1;
 }
 
+// Retorna 1 se as páginas entre start e start + n são legíveis para o usuário
+// Se n=0, verifica apenas a página referente a start
+// Só aceita paginas dentro do range de usuário
+// start: endereço virtual inicial
+// n: bytes após esse endereço
+int is_user_readable(uintptr_t start, size_t n) {
+	if (!is_in_user_range(start, n))
+		return 0;
+
+	uint32_t flags = VMM_FLAGS_PRESENT | VMM_FLAGS_USER;
+
+	uintptr_t start_page_addr = ALIGN_DOWN(start, PAGE_SIZE);
+	size_t num_pages = ALIGN_UP(n, PAGE_SIZE) / PAGE_SIZE;
+	for (size_t page = 0; page < num_pages; page++) {
+		uintptr_t addr = start_page_addr + (uintptr_t)(page * PAGE_SIZE);
+		uint32_t *pde = get_pde(addr);
+		if (!(*pde & flags))
+			return 0;
+		uint32_t *pte = get_pte(addr);
+		if (!(*pte & flags))
+			return 0;
+	}
+
+	return 1;
+}
+
+// Retorna 1 se as páginas entre start e start + n são graváveis para o usuário
+// Se n=0, verifica apenas a página referente a start
+// Só aceita paginas dentro do range de usuário
+// start: endereço virtual inicial
+// n: bytes após esse endereço
+int is_user_writable(uintptr_t start, size_t n) {
+	if (!is_in_user_range(start, n))
+		return 0;
+
+	uint32_t flags = VMM_FLAGS_PRESENT | VMM_FLAGS_USER | VMM_FLAGS_RW;
+
+	uintptr_t start_page_addr = ALIGN_DOWN(start, PAGE_SIZE);
+	size_t num_pages = ALIGN_UP(n, PAGE_SIZE) / PAGE_SIZE;
+	for (size_t page = 0; page < num_pages; page++) {
+		uintptr_t addr = start_page_addr + (uintptr_t)(page * PAGE_SIZE);
+		uint32_t *pde = get_pde(addr);
+		if (!(*pde & flags))
+			return 0;
+		uint32_t *pte = get_pte(addr);
+		if (!(*pte & flags))
+			return 0;
+	}
+
+	return 1;
+}
+
 // Inicializa o gerenciador de memoria virtual
 void vmm_init(void) {
 	kernel_cr3 = read_cr3();
