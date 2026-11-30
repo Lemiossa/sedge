@@ -415,15 +415,15 @@ int is_user_readable(uintptr_t start, size_t n) {
 
 	uint32_t flags = VMM_FLAGS_PRESENT | VMM_FLAGS_USER;
 
-	uintptr_t start_page_addr = ALIGN_DOWN(start, PAGE_SIZE);
-	size_t num_pages = ALIGN_UP(n, PAGE_SIZE) / PAGE_SIZE;
-	for (size_t page = 0; page < num_pages; page++) {
-		uintptr_t addr = start_page_addr + (uintptr_t)(page * PAGE_SIZE);
-		uint32_t *pde = get_pde(addr);
-		if (!(*pde & flags))
+	uintptr_t end = start + n;
+	if (end == start) end++;
+
+	for (uintptr_t vaddr = start; vaddr < end; vaddr += PAGE_SIZE) {
+		uint32_t *pde = get_pde(vaddr);
+		if ((*pde & flags) != flags)
 			return 0;
-		uint32_t *pte = get_pte(addr);
-		if (!(*pte & flags))
+		uint32_t *pte = get_pte(vaddr);
+		if ((*pte & flags) != flags)
 			return 0;
 	}
 
@@ -441,15 +441,15 @@ int is_user_writable(uintptr_t start, size_t n) {
 
 	uint32_t flags = VMM_FLAGS_PRESENT | VMM_FLAGS_USER | VMM_FLAGS_RW;
 
-	uintptr_t start_page_addr = ALIGN_DOWN(start, PAGE_SIZE);
-	size_t num_pages = ALIGN_UP(n, PAGE_SIZE) / PAGE_SIZE;
-	for (size_t page = 0; page < num_pages; page++) {
-		uintptr_t addr = start_page_addr + (uintptr_t)(page * PAGE_SIZE);
-		uint32_t *pde = get_pde(addr);
-		if (!(*pde & flags))
+	uintptr_t end = start + n;
+	if (end == start) end++;
+
+	for (uintptr_t vaddr = start; vaddr < end; vaddr += PAGE_SIZE) {
+		uint32_t *pde = get_pde(vaddr);
+		if ((*pde & flags) != flags)
 			return 0;
-		uint32_t *pte = get_pte(addr);
-		if (!(*pte & flags))
+		uint32_t *pte = get_pte(vaddr);
+		if ((*pte & flags) != flags)
 			return 0;
 	}
 
