@@ -2,6 +2,11 @@
 
 Todas as mudanças notáveis do Sedge são documentadas aqui. As entradas seguem as tags do Git em ordem cronológica reversa (da mais nova para a mais velha).
 
+## v0.31.0 - 2026-11-30
+
+- Adicionado copy_to_user e copy_from_user
+- Corrigido algumas possíveis vulnerabilidades de segurança no sys_nprocess e IPC
+
 ## v0.30.0 - 2026-11-28
 
 - Adicionado vfs_stat e vfs_unmount

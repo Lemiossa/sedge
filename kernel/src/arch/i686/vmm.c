@@ -393,6 +393,97 @@ int vmm_free_pages_in(uintptr_t cr3, uint32_t n, void *virt) {
 	return 0;
 }
 
+// Retorna 1 se n bytes a partir de p ta dentro do range de usuário
+// Se n=0, verifica apenas se o endereço está dentro do usuário
+int is_in_user_range(uintptr_t start, size_t n) {
+	uintptr_t end = start + n;
+	if (end < start)
+		return 0; // overflow
+	if (start < USER_START || end >= KERNEL_START)
+		return 0;
+	return 1;
+}
+
+// Retorna 1 se as páginas entre start e start + n são legíveis para o usuário
+// Se n=0, verifica apenas a página referente a start
+// Só aceita paginas dentro do range de usuário
+// start: endereço virtual inicial
+// n: bytes após esse endereço
+int is_user_readable(uintptr_t start, size_t n) {
+	if (!is_in_user_range(start, n))
+		return 0;
+
+	uint32_t flags = VMM_FLAGS_PRESENT | VMM_FLAGS_USER;
+
+	uintptr_t end = start + n;
+	if (end == start) end++;
+
+	for (uintptr_t vaddr = start; vaddr < end; vaddr += PAGE_SIZE) {
+		uint32_t *pde = get_pde(vaddr);
+		if ((*pde & flags) != flags)
+			return 0;
+		uint32_t *pte = get_pte(vaddr);
+		if ((*pte & flags) != flags)
+			return 0;
+	}
+
+	return 1;
+}
+
+// Retorna 1 se as páginas entre start e start + n são graváveis para o usuário
+// Se n=0, verifica apenas a página referente a start
+// Só aceita paginas dentro do range de usuário
+// start: endereço virtual inicial
+// n: bytes após esse endereço
+int is_user_writable(uintptr_t start, size_t n) {
+	if (!is_in_user_range(start, n))
+		return 0;
+
+	uint32_t flags = VMM_FLAGS_PRESENT | VMM_FLAGS_USER | VMM_FLAGS_RW;
+
+	uintptr_t end = start + n;
+	if (end == start) end++;
+
+	for (uintptr_t vaddr = start; vaddr < end; vaddr += PAGE_SIZE) {
+		uint32_t *pde = get_pde(vaddr);
+		if ((*pde & flags) != flags)
+			return 0;
+		uint32_t *pte = get_pte(vaddr);
+		if ((*pte & flags) != flags)
+			return 0;
+	}
+
+	return 1;
+}
+
+// Copia dados de usuário para kernel de forma segura
+// Retorna 1 se sucesso
+int copy_from_user(void *dst, const void *src, size_t n) {
+	if (!dst || !src || n == 0)
+		return 0;
+
+	if (!is_user_readable((uintptr_t)src, n))
+		return 0;
+	
+	memcpy(dst, src, n);
+
+	return 1;
+}
+
+// Copia dados de kernel para usuário de forma segura
+// Retorna 1 se sucesso
+int copy_to_user(void *dst, const void *src, size_t n) {
+	if (!dst || !src || n == 0)
+		return 0;
+	
+	if (!is_user_writable((uintptr_t)dst, n))
+		return 0;
+
+	memcpy(dst, src, n);
+
+	return 1;
+}
+
 // Inicializa o gerenciador de memoria virtual
 void vmm_init(void) {
 	kernel_cr3 = read_cr3();

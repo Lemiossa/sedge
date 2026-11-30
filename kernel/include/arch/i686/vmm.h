@@ -2,6 +2,9 @@
 #define VMM_H
 #include <types.h>
 
+#define USER_START 0x00400000
+#define KERNEL_START 0xC0000000
+
 // Bits das flags
 #define VMM_FLAGS_PRESENT (1 << 0)
 #define VMM_FLAGS_RW (1 << 1)
@@ -56,5 +59,14 @@ int vmm_free_pages_in(uintptr_t cr3, uint32_t n, void *virt);
 void vmm_destroy(uintptr_t cr3);
 // Inicializa o gerenciador de memoria virtual
 void vmm_init(void);
+// Retorna 1 se n bytes a partir de p ta dentro do range de usuário
+// se n=0, verifica apenas se o endereço está dentro do usuário
+int is_in_user_range(uintptr_t start, size_t n);
+// Copia dados de usuário para kernel de forma segura
+// Retorna 1 se sucesso
+int copy_from_user(void *dst, const void *src, size_t n);
+// Copia dados de kernel para usuário de forma segura
+// Retorna 1 se sucesso
+int copy_to_user(void *dst, const void *src, size_t n);
 
 #endif // VMM_H

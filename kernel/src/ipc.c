@@ -3,6 +3,7 @@
  * Criado por Matheus Leme da Silva
  * */
 #include <debug.h>
+#include <vmm.h>
 #include <idt.h>
 #include <io.h>
 #include <ipc.h>
@@ -30,7 +31,7 @@ int ipc_send(uint32_t pid, uint32_t type, const void *data, uint32_t size) {
 		return 1;
 
 	ipc_message_t msg;
-	memcpy(msg.data, data, size);
+	copy_from_user(msg.data, data, size);
 	msg.size = size;
 	msg.sender_pid = sched_get_current_pid();
 	msg.type = type;
@@ -81,7 +82,7 @@ int ipc_receive(uint32_t *sender_pid, void *buffer, uint32_t size) {
 
 	*sender_pid = msg.sender_pid;
 	uint32_t copy_size = MIN(size, msg.size);
-	memcpy(buffer, msg.data, copy_size);
+	copy_to_user(buffer, msg.data, copy_size);
 
 	return 0;
 }

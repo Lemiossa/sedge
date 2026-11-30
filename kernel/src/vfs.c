@@ -176,7 +176,7 @@ handle_t *vfs_open(const char *path, int *err) {
 	if (err)
 		*err = ret;
 	if (!h) {
-		if (err) 
+		if (err)
 			*err = -VFS_ERR_UNKNOWN;
 		return NULL;
 	}
@@ -315,7 +315,7 @@ int vfs_unmount(const char *volname) {
 
 	if (ret != VFS_ERR_OK)
 		return ret;
-	
+
 	num_volumes--;
 	vol->name[0] = 0;
 
