@@ -456,6 +456,34 @@ int is_user_writable(uintptr_t start, size_t n) {
 	return 1;
 }
 
+// Copia dados de usuário para kernel de forma segura
+// Retorna 1 se sucesso
+int copy_from_user(void *dst, const void *src, size_t n) {
+	if (!dst || !src || n == 0)
+		return 0;
+
+	if (!is_user_readable((uintptr_t)src, n))
+		return 0;
+	
+	memcpy(dst, src, n);
+
+	return 1;
+}
+
+// Copia dados de kernel para usuário de forma segura
+// Retorna 1 se sucesso
+int copy_to_user(void *dst, const void *src, size_t n) {
+	if (!dst || !src || n == 0)
+		return 0;
+	
+	if (!is_user_writable((uintptr_t)dst, n))
+		return 0;
+
+	memcpy(dst, src, n);
+
+	return 1;
+}
+
 // Inicializa o gerenciador de memoria virtual
 void vmm_init(void) {
 	kernel_cr3 = read_cr3();
