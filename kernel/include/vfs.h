@@ -75,7 +75,7 @@ struct ops {
 
 struct fs {
 	char name[VFS_FILESYSTEM_NAME_LEN];
-	ops_t *ops; 
+	ops_t *ops;
 };
 
 struct vol {

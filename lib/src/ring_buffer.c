@@ -86,6 +86,7 @@ int ring_buffer_empty(const ring_buffer_t *r) {
 
 // Retorna o tamanho do buffer
 size_t ring_buffer_size(const ring_buffer_t *r) {
-	if (!r) return 0;
+	if (!r)
+		return 0;
 	return r->count;
 }
