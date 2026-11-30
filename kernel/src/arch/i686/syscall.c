@@ -16,7 +16,6 @@
 #include <types.h>
 #include <vmm.h>
 
-#define USER_IMAGE_BASE 0x400000u
 #define USER_IMAGE_MAX (16u * 1024u * 1024u)
 
 extern void schedule(interrupt_context_t *ctx);
@@ -83,20 +82,11 @@ uint32_t sys_nprocess_impl(interrupt_context_t *ctx) {
 	if (!entry || n == 0 || (from_user && n > USER_IMAGE_MAX))
 		return 0;
 
-	if (from_user &&
-		((uintptr_t)entry < 0x400000 ||
-		 (uintptr_t)entry >=
-			 0xC0000000)) // CRÍTICO: Impedir CÓPIA DA MEMÓRIA DO KERNEL
-		return 0;
-
-	if ((uintptr_t)entry + n < (uintptr_t)entry) // Overflow!
-		return 0;
-
 	void *data = heap_alloc(n);
 	if (!data)
 		return 0;
 
-	memcpy(data, entry, n);
+	copy_from_user(data, entry, n);
 
 	process_t *p = sched_create_process();
 	if (!p) {
@@ -108,16 +98,16 @@ uint32_t sys_nprocess_impl(interrupt_context_t *ctx) {
 
 	if (!vmm_alloc_pages_region_in(
 			p->cr3, pages, VMM_FLAGS_PRESENT | VMM_FLAGS_RW | VMM_FLAGS_USER,
-			0x400000, 0x400000 + pages * PAGE_SIZE)) {
+			USER_START, USER_START + pages * PAGE_SIZE)) {
 		heap_free(data);
 		sched_destroy_process(p);
 		return 0;
 	}
 
-	thread_t *t = sched_create_thread(0x400000, p->pid);
+	thread_t *t = sched_create_thread(USER_START, p->pid);
 	if (!t) {
 		printk("Falha ao criar thread\r\n");
-		vmm_free_pages_in(p->cr3, pages, (void *)0x400000);
+		vmm_free_pages_in(p->cr3, pages, (void *)USER_START);
 		heap_free(data);
 		sched_destroy_process(p);
 		return 0;
@@ -129,7 +119,7 @@ uint32_t sys_nprocess_impl(interrupt_context_t *ctx) {
 	uintptr_t old_cr3 = read_cr3();
 	write_cr3(p->cr3);
 
-	memcpy((void *)0x400000, data, n);
+	copy_to_user((void *)USER_START, data, n);
 
 	write_cr3(old_cr3);
 	write_flags(flags);

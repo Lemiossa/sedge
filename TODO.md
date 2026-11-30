@@ -9,5 +9,5 @@ Essas funções serão feitas para resolver vulnerabilidades críticas de memór
 
 Devem ser aplicadas ao sys_nprocess e ao IPC, que copiam dados entre user e kernel
 
-- [ ] sys_nprocess
+- [x] sys_nprocess
 - [ ] IPC
