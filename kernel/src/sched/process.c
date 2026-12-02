@@ -2,7 +2,6 @@
  * process.c
  * Criado por Matheus Leme da Silva
  * */
-#include "sched/cap.h"
 #include <debug.h>
 #include <heap.h>
 #include <io.h>
