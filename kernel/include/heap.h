@@ -10,6 +10,8 @@
 void heap_init(void);
 // Aloca um bloco de memoria com o tamanho informado
 void *heap_alloc(size_t size);
+// Realoca memória
+void *heap_realloc(void *ptr, size_t old_size, size_t new_size);
 // Libera um bloco de memoria alocado anteriormente
 void heap_free(void *ptr);
 // Imprime o estado atual do heap (para fins de debug)

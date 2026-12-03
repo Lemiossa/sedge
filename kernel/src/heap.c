@@ -2,6 +2,7 @@
  * heap.c
  * Criado por Matheus Leme da Silva
  * */
+#include <string.h>
 #include <debug.h>
 #include <heap.h>
 #include <pmm.h>
@@ -170,6 +171,32 @@ void heap_free(void *ptr) {
 	}
 
 	heap_merge_free_blocks(b);
+}
+
+// Realoca memória
+void *heap_realloc(void *ptr, size_t old_size, size_t new_size) {
+	if (!ptr)
+		return heap_alloc(new_size);
+
+	if (new_size == 0) {
+		heap_free(ptr);
+		return NULL;
+	}
+
+	void *new_ptr = heap_alloc(new_size);
+
+	if (!new_ptr)
+		return NULL; // Preserva o bloco antigo!
+
+	size_t copy_size = old_size < new_size
+					 ? old_size
+					 : new_size;
+
+	memcpy(new_ptr, ptr, copy_size);
+
+	heap_free(ptr);
+
+	return new_ptr;
 }
 
 // Imprime o estado atual do heap (para fins de debug)
