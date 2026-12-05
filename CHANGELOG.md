@@ -2,6 +2,10 @@
 
 Todas as mudanças notáveis do Sedge são documentadas aqui. As entradas seguem as tags do Git em ordem cronológica reversa (da mais nova para a mais velha).
 
+## v0.31.1 - 2026-12-05
+
+- Removido sys_nprocess do kmain e funcionalidade de chamar a syscall pelo kernel.
+
 ## v0.31.0 - 2026-11-30
 
 - Adicionado copy_to_user e copy_from_user

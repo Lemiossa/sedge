@@ -11,12 +11,10 @@
 #include <sched/process.h>
 #include <sched/sched.h>
 #include <sched/thread.h>
-#include <string.h>
 #include <syscall.h>
+#include <string.h>
 #include <types.h>
 #include <vmm.h>
-
-#define USER_IMAGE_MAX (16u * 1024u * 1024u)
 
 extern void schedule(interrupt_context_t *ctx);
 
@@ -77,16 +75,19 @@ uint32_t sys_nprocess_impl(interrupt_context_t *ctx) {
 	const void *entry = (void *)ctx->ebx;
 	uint32_t n = ctx->ecx;
 
-	int from_user = (ctx->cs & 3) == 3;
 
-	if (!entry || n == 0 || (from_user && n > USER_IMAGE_MAX))
+	if (!entry || n == 0)
 		return 0;
 
 	void *data = heap_alloc(n);
 	if (!data)
 		return 0;
-
-	copy_from_user(data, entry, n);
+	
+	if (!copy_from_user(data, entry, n)) {
+		printk("Falha ao copiar programa do usuario\r\n");
+		heap_free(data);
+		return 0;
+	}
 
 	process_t *p = sched_create_process();
 	if (!p) {
@@ -96,6 +97,7 @@ uint32_t sys_nprocess_impl(interrupt_context_t *ctx) {
 
 	uint32_t pages = ALIGN_UP(n, PAGE_SIZE) / PAGE_SIZE;
 
+	// Alocar as páginas do programa(USER_START até pages paginas depois)
 	if (!vmm_alloc_pages_region_in(
 			p->cr3, pages, VMM_FLAGS_PRESENT | VMM_FLAGS_RW | VMM_FLAGS_USER,
 			USER_START, USER_START + pages * PAGE_SIZE)) {
@@ -119,7 +121,13 @@ uint32_t sys_nprocess_impl(interrupt_context_t *ctx) {
 	uintptr_t old_cr3 = read_cr3();
 	write_cr3(p->cr3);
 
-	copy_to_user((void *)USER_START, data, n);
+	if (!copy_to_user((void *)USER_START, data, n)) {
+		sched_destroy_process(p);
+		heap_free(data);
+		write_cr3(old_cr3);
+		write_flags(flags);
+		return 0;
+	}
 
 	write_cr3(old_cr3);
 	write_flags(flags);

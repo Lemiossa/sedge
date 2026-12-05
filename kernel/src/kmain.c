@@ -127,8 +127,6 @@ void kmain(void) {
 	size_t len = initrd_get_len(init);
 	printk("Encontrado '%s'\r\n", initpath);
 	printk("Tamanho: %u b\r\n", len);
-	const void *data = initrd_get_data(&initrd, init);
-	sys_nprocess(data, len);
 
 	for (;;)
 		halt_cpu();

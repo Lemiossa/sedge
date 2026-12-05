@@ -410,13 +410,12 @@ int is_in_user_range(uintptr_t start, size_t n) {
 // start: endereço virtual inicial
 // n: bytes após esse endereço
 int is_user_readable(uintptr_t start, size_t n) {
-	if (!is_in_user_range(start, n))
+	if (!is_in_user_range(start, n) || n == 0)
 		return 0;
 
 	uint32_t flags = VMM_FLAGS_PRESENT | VMM_FLAGS_USER;
 
 	uintptr_t end = start + n;
-	if (end == start) end++;
 
 	for (uintptr_t vaddr = start; vaddr < end; vaddr += PAGE_SIZE) {
 		uint32_t *pde = get_pde(vaddr);
@@ -431,19 +430,16 @@ int is_user_readable(uintptr_t start, size_t n) {
 }
 
 // Retorna 1 se as páginas entre start e start + n são graváveis para o usuário
-// Se n=0, verifica apenas a página referente a start
 // Só aceita paginas dentro do range de usuário
 // start: endereço virtual inicial
 // n: bytes após esse endereço
 int is_user_writable(uintptr_t start, size_t n) {
-	if (!is_in_user_range(start, n))
+	if (!is_in_user_range(start, n) || n == 0)
 		return 0;
 
 	uint32_t flags = VMM_FLAGS_PRESENT | VMM_FLAGS_USER | VMM_FLAGS_RW;
 
 	uintptr_t end = start + n;
-	if (end == start) end++;
-
 	for (uintptr_t vaddr = start; vaddr < end; vaddr += PAGE_SIZE) {
 		uint32_t *pde = get_pde(vaddr);
 		if ((*pde & flags) != flags)
@@ -459,12 +455,12 @@ int is_user_writable(uintptr_t start, size_t n) {
 // Copia dados de usuário para kernel de forma segura
 // Retorna 1 se sucesso
 int copy_from_user(void *dst, const void *src, size_t n) {
-	if (!dst || !src || n == 0)
+	if (!dst || !src || n == 0) 
 		return 0;
 
 	if (!is_user_readable((uintptr_t)src, n))
 		return 0;
-	
+
 	memcpy(dst, src, n);
 
 	return 1;
@@ -475,7 +471,7 @@ int copy_from_user(void *dst, const void *src, size_t n) {
 int copy_to_user(void *dst, const void *src, size_t n) {
 	if (!dst || !src || n == 0)
 		return 0;
-	
+
 	if (!is_user_writable((uintptr_t)dst, n))
 		return 0;
 
