@@ -63,7 +63,8 @@ SRC := \
 		$(SRCDIR)/ring_buffer.c \
 		$(SRCDIR)/spinlock.c \
 		$(SRCDIR)/vsnprintf.c \
-		$(SRCDIR)/initrd.c 
+		$(SRCDIR)/initrd.c  \
+		$(SRCDIR)/linked_list.c 
 
 SRC_C      := $(filter %.c,$(SRC))
 SRC_ASM    := $(filter %.asm,$(SRC))
