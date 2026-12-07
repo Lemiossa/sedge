@@ -5,8 +5,8 @@
 #define VFS_FILESYSTEM_NAME_LEN 8
 #define VFS_VOLUME_NAME_LEN 8
 
-#define VFS_VOLUMES 64
-#define VFS_FILESYSTEMS 16
+#define VFS_VOLUMES 16
+#define VFS_FILESYSTEMS 8
 
 enum {
 	VFS_ERR_OK = 0,
@@ -93,13 +93,16 @@ struct vol {
 
 // Para fs e vol: se o name[0] for 0, o fs/vol está livre
 
-// Procura um handlesystem pelo nome
+// Procura um filesystem pelo nome
 fs_t *vfs_find_fs(const char *name);
 // Procura um volume pelo nome
 vol_t *vfs_find_vol(const char *name);
-// Registra um handlesystem no vfs
+// Registra um filesystem no vfs
 // Retorna o índice dele na lista, -1 em caso de erro
 int vfs_registry_fs(fs_t fs);
+// Registra um volume no vfs
+// Returna o índice dele na lista, -1 em caso de erro
+int vfs_registry_vol(vol_t vol);
 
 // Monta um volume
 int vfs_mount(const char *volname, const char *fsname, const void *source);

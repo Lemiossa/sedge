@@ -2,6 +2,11 @@
 
 Todas as mudanças notáveis do Sedge são documentadas aqui. As entradas seguem as tags do Git em ordem cronológica reversa (da mais nova para a mais velha).
 
+## v0.32.0 - 2026-12-07
+
+- Agora o VFS faz uma busca binária o que deixa mais rápido
+- Reduzi o número de volumes e filesystems no VFS
+
 ## v0.31.1 - 2026-12-05
 
 - Removido sys_nprocess do kmain e funcionalidade de chamar a syscall pelo kernel.

@@ -2,27 +2,39 @@
  * vfs.c
  * Criado por Matheus Leme da Silva
  * */
+#include <io.h>
+#include <heap.h>
 #include <string.h>
 #include <types.h>
 #include <vfs.h>
 
-fs_t filesystems[VFS_FILESYSTEMS] = {0};
-vol_t volumes[VFS_VOLUMES] = {0};
+fs_t filesystems[VFS_FILESYSTEMS];
+vol_t volumes[VFS_VOLUMES];
 
 size_t num_filesystems = 0;
 size_t num_volumes = 0;
 
-// Procura um handlesystem pelo nome
+// Procura um filesystem pelo nome
 fs_t *vfs_find_fs(const char *name) {
 	if (!name || strlen(name) >= VFS_FILESYSTEM_NAME_LEN)
 		return NULL;
 
-	for (size_t i = 0; i < VFS_FILESYSTEMS; i++) {
-		fs_t *fs = &filesystems[i];
-		if (fs->name[0] == 0)
-			continue; // Se não tem nome, é um filesystem livre
-		if (strcmp(fs->name, name) == 0)
+	size_t low = 0;
+	size_t high = num_filesystems;
+
+	while (low < high) {
+		size_t mid = low + (high - low) / 2;
+
+		fs_t *fs = &filesystems[mid];
+		int cmp = strcmp(name, fs->name);
+
+		if (cmp == 0)
 			return fs;
+
+		if (cmp < 0)
+			high = mid;
+		else
+			low = mid + 1;
 	}
 
 	return NULL;
@@ -33,18 +45,28 @@ vol_t *vfs_find_vol(const char *name) {
 	if (!name || strlen(name) >= VFS_VOLUME_NAME_LEN)
 		return NULL;
 
-	for (int i = 0; i < VFS_VOLUMES; i++) {
-		vol_t *vol = &volumes[i];
-		if (vol->name[0] == 0)
-			continue; // Se não tem nome, é um volume livre
-		if (strcmp(vol->name, name) == 0)
+	size_t low = 0;
+	size_t high = num_volumes;
+
+	while (low < high) {
+		size_t mid = low + (high - low) / 2;
+
+		vol_t *vol = &volumes[mid];
+		int cmp = strcmp(name, vol->name);
+
+		if (cmp == 0)
 			return vol;
+
+		if (cmp < 0)
+			high = mid;
+		else
+			low = mid + 1;
 	}
 
 	return NULL;
 }
 
-// Verifica se um handlesystem é válido
+// Verifica se um filesystem é válido
 // Retorna 1 se o fs é válido
 static inline int vfs_check_fs(const fs_t *fs) {
 	if (!fs)
@@ -57,10 +79,22 @@ static inline int vfs_check_fs(const fs_t *fs) {
 	return 1;
 }
 
-// Registra um handlesystem no vfs
+// Verifica se um volume é válido
+// Retorna 1 se o fs é válido
+static inline int vfs_check_vol(const vol_t *vol) {
+	if (!vol)
+		return 0;
+	if (vol->name[0] == 0)
+		return 0;
+	if (!vol->fs)
+		return 0;
+
+	return 1;
+}
+
+// Registra um filesystem no vfs
 // Retorna o índice dele na lista, -1 em caso de erro
 int vfs_registry_fs(fs_t fs) {
-	// Verificar todos os ponteiros do vfs
 	if (num_filesystems >= VFS_FILESYSTEMS)
 		return -1;
 
@@ -70,10 +104,45 @@ int vfs_registry_fs(fs_t fs) {
 	if (vfs_find_fs(fs.name))
 		return -1;
 
-	int index = num_filesystems++;
-	filesystems[index] = fs;
+	size_t index = 0; 
+	while (index < num_filesystems &&
+		   strcmp(filesystems[index].name, fs.name) < 0) {
+		index++;
+	}
 
-	return index;
+	// Abre espaço para o novo filesystem
+	for (size_t i = num_filesystems; i > index; i--) {
+		filesystems[i] = filesystems[i - 1];
+	}
+	num_filesystems++;
+
+	return (int)index;
+}
+
+// Registra um volume no vfs
+// Returna o índice dele na lista, -1 em caso de erro
+int vfs_registry_vol(vol_t vol) {
+	if (num_volumes >= VFS_VOLUMES)
+		return -1;
+
+	if (!vfs_check_vol(&vol))
+		return -1;
+
+	if (vfs_find_vol(vol.name))
+		return -1;
+
+	size_t index = 0;
+	while (index < num_volumes &&
+		   strcmp(volumes[index].name, vol.name) < 0)
+		index++;
+
+	// Abre espaço para o novo filesystem
+	for (size_t i = num_volumes; i > index; i--) 
+		volumes[i] = volumes[i - 1];
+
+	num_volumes++;
+
+	return (int)index;
 }
 
 // Monta um sistema de arquivos
@@ -85,8 +154,6 @@ int vfs_mount(const char *volname, const char *fsname, const void *source) {
 		return -VFS_ERR_NAME_USED;
 	if (num_volumes >= VFS_VOLUMES)
 		return -VFS_ERR_NOT_ENOUGH_SPACE;
-
-	vol_t *vol = &volumes[num_volumes];
 
 	fs_t *fs = vfs_find_fs(fsname);
 	if (!fs)
@@ -115,10 +182,11 @@ int vfs_mount(const char *volname, const char *fsname, const void *source) {
 	if (!ctx)
 		return -VFS_ERR_INVALID;
 
-	vol->fs = fs;
-	vol->ctx = ctx;
-	memcpy(vol->name, name, VFS_VOLUME_NAME_LEN);
-	num_volumes++;
+	vol_t vol;
+	vol.fs = fs;
+	vol.ctx = ctx;
+	memcpy(vol.name, name, VFS_VOLUME_NAME_LEN);
+	vfs_registry_vol(vol);
 
 	return ret;
 }
@@ -315,6 +383,15 @@ int vfs_unmount(const char *volname) {
 
 	if (ret != VFS_ERR_OK)
 		return ret;
+
+	flags_t flags = read_flags();
+	disable_interrupts();
+	// Mover todos os outros volumes pra trás
+	size_t index = vol - volumes;
+	for (size_t i = index; i < num_volumes - 1; i++) {
+		volumes[i] = volumes[i + 1];
+	}
+	write_flags(flags);
 
 	num_volumes--;
 	vol->name[0] = 0;

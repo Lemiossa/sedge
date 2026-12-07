@@ -2,7 +2,7 @@
 # Created by Matheus Leme Da Silva
 
 ARCH     := i686
-VERSION  := 0.31.1
+VERSION  := 0.32.0
 NAME     := Sedge
 
 PROJ     := $(CURDIR)
