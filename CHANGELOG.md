@@ -2,6 +2,11 @@
 
 Todas as mudanças notáveis do Sedge são documentadas aqui. As entradas seguem as tags do Git em ordem cronológica reversa (da mais nova para a mais velha).
 
+## v0.33.0 - 2026-12-10
+
+- Renomeado os tipos do VFS com o prefixo `vfs_` (`vfs_err_t`, `vfs_handle_t`, `vfs_vol_t`, `vfs_ops_t`, `vfs_fs_t`, `vfs_stat_t`) para consistência e evitando colisão de nomes.
+- Ligado VFS aos processos: cada processo agora tem uma tabela de handles (`handle_table_t`) com limite de `MAX_HANDLES_PER_PROCESS`.
+
 ## v0.32.0 - 2026-12-07
 
 - Agora o VFS faz uma busca binária o que deixa mais rápido

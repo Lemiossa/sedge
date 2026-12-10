@@ -8,14 +8,14 @@
 #include <types.h>
 #include <vfs.h>
 
-fs_t filesystems[VFS_FILESYSTEMS];
-vol_t volumes[VFS_VOLUMES];
+vfs_fs_t filesystems[VFS_FILESYSTEMS];
+vfs_vol_t volumes[VFS_VOLUMES];
 
 size_t num_filesystems = 0;
 size_t num_volumes = 0;
 
 // Procura um filesystem pelo nome
-fs_t *vfs_find_fs(const char *name) {
+vfs_fs_t *vfs_find_fs(const char *name) {
 	if (!name || strlen(name) >= VFS_FILESYSTEM_NAME_LEN)
 		return NULL;
 
@@ -25,7 +25,7 @@ fs_t *vfs_find_fs(const char *name) {
 	while (low < high) {
 		size_t mid = low + (high - low) / 2;
 
-		fs_t *fs = &filesystems[mid];
+		vfs_fs_t *fs = &filesystems[mid];
 		int cmp = strcmp(name, fs->name);
 
 		if (cmp == 0)
@@ -41,7 +41,7 @@ fs_t *vfs_find_fs(const char *name) {
 }
 
 // Procura um volume pelo nome
-vol_t *vfs_find_vol(const char *name) {
+vfs_vol_t *vfs_find_vol(const char *name) {
 	if (!name || strlen(name) >= VFS_VOLUME_NAME_LEN)
 		return NULL;
 
@@ -51,7 +51,7 @@ vol_t *vfs_find_vol(const char *name) {
 	while (low < high) {
 		size_t mid = low + (high - low) / 2;
 
-		vol_t *vol = &volumes[mid];
+		vfs_vol_t *vol = &volumes[mid];
 		int cmp = strcmp(name, vol->name);
 
 		if (cmp == 0)
@@ -68,12 +68,12 @@ vol_t *vfs_find_vol(const char *name) {
 
 // Verifica se um filesystem é válido
 // Retorna 1 se o fs é válido
-static inline int vfs_check_fs(const fs_t *fs) {
+static inline int vfs_check_fs(const vfs_fs_t *fs) {
 	if (!fs)
 		return 0;
 	if (fs->name[0] == 0)
 		return 0;
-	if (!fs->ops)
+	if (!fs->vfs_ops)
 		return 0;
 
 	return 1;
@@ -81,12 +81,12 @@ static inline int vfs_check_fs(const fs_t *fs) {
 
 // Verifica se um volume é válido
 // Retorna 1 se o fs é válido
-static inline int vfs_check_vol(const vol_t *vol) {
+static inline int vfs_check_vol(const vfs_vol_t *vol) {
 	if (!vol)
 		return 0;
 	if (vol->name[0] == 0)
 		return 0;
-	if (!vol->fs)
+	if (!vol->vfs_fs)
 		return 0;
 
 	return 1;
@@ -94,7 +94,7 @@ static inline int vfs_check_vol(const vol_t *vol) {
 
 // Registra um filesystem no vfs
 // Retorna o índice dele na lista, -1 em caso de erro
-int vfs_registry_fs(fs_t fs) {
+int vfs_registry_fs(vfs_fs_t fs) {
 	if (num_filesystems >= VFS_FILESYSTEMS)
 		return -1;
 
@@ -121,7 +121,7 @@ int vfs_registry_fs(fs_t fs) {
 
 // Registra um volume no vfs
 // Returna o índice dele na lista, -1 em caso de erro
-int vfs_registry_vol(vol_t vol) {
+int vfs_registry_vol(vfs_vol_t vol) {
 	if (num_volumes >= VFS_VOLUMES)
 		return -1;
 
@@ -155,12 +155,12 @@ int vfs_mount(const char *volname, const char *fsname, const void *source) {
 	if (num_volumes >= VFS_VOLUMES)
 		return -VFS_ERR_NOT_ENOUGH_SPACE;
 
-	fs_t *fs = vfs_find_fs(fsname);
+	vfs_fs_t *fs = vfs_find_fs(fsname);
 	if (!fs)
 		return -VFS_ERR_INVALID;
 	if (!vfs_check_fs(fs))
 		return -VFS_ERR_INVALID;
-	if (!fs->ops->mount)
+	if (!fs->vfs_ops->mount)
 		return -VFS_ERR_OPERATION_NOT_FOUND;
 
 	char name[VFS_VOLUME_NAME_LEN];
@@ -175,15 +175,15 @@ int vfs_mount(const char *volname, const char *fsname, const void *source) {
 
 	void *ctx = NULL;
 
-	int ret = fs->ops->mount(source, &ctx);
+	int ret = fs->vfs_ops->mount(source, &ctx);
 	if (ret != VFS_ERR_OK)
 		return ret;
 
 	if (!ctx)
 		return -VFS_ERR_INVALID;
 
-	vol_t vol;
-	vol.fs = fs;
+	vfs_vol_t vol;
+	vol.vfs_fs = fs;
 	vol.ctx = ctx;
 	memcpy(vol.name, name, VFS_VOLUME_NAME_LEN);
 	vfs_registry_vol(vol);
@@ -192,7 +192,7 @@ int vfs_mount(const char *volname, const char *fsname, const void *source) {
 }
 
 // Abre um arquivo
-handle_t *vfs_open(const char *path, int *err) {
+vfs_handle_t *vfs_open(const char *path, int *err) {
 	if (!path || path[0] == ':') {
 		if (err)
 			*err = -VFS_ERR_INVALID;
@@ -223,23 +223,23 @@ handle_t *vfs_open(const char *path, int *err) {
 		return NULL;
 	}
 
-	vol_t *vol = vfs_find_vol(name);
+	vfs_vol_t *vol = vfs_find_vol(name);
 	if (!vol) {
 		if (err)
 			*err = -VFS_ERR_VOL_NOT_FOUND;
 		return NULL;
 	}
-	if (!vfs_check_fs(vol->fs))
+	if (!vfs_check_fs(vol->vfs_fs))
 		return NULL;
-	if (!vol->fs->ops->open) {
+	if (!vol->vfs_fs->vfs_ops->open) {
 		if (err)
 			*err = -VFS_ERR_OPERATION_NOT_FOUND;
 		return NULL;
 	}
 
-	handle_t *h = NULL;
+	vfs_handle_t *h = NULL;
 
-	int ret = vol->fs->ops->open(vol->ctx, p, &h);
+	int ret = vol->vfs_fs->vfs_ops->open(vol->ctx, p, &h);
 
 	if (err)
 		*err = ret;
@@ -248,39 +248,39 @@ handle_t *vfs_open(const char *path, int *err) {
 			*err = -VFS_ERR_UNKNOWN;
 		return NULL;
 	}
-	h->vol = vol;
+	h->vfs_vol = vol;
 
 	return h;
 }
 
 // Lê um arquivo/diretório
-ssize_t vfs_read(handle_t *h, void *dst, size_t n) {
+ssize_t vfs_read(vfs_handle_t *h, void *dst, size_t n) {
 	if (!h || !dst || n == 0)
 		return -VFS_ERR_INVALID;
-	if (!h->vol)
+	if (!h->vfs_vol)
 		return -VFS_ERR_VOL_NOT_FOUND;
-	if (!h->vol->fs)
+	if (!h->vfs_vol->vfs_fs)
 		return -VFS_ERR_FS_NOT_FOUND;
-	if (!h->vol->fs->ops)
+	if (!h->vfs_vol->vfs_fs->vfs_ops)
 		return -VFS_ERR_OPERATION_NOT_FOUND;
-	if (!h->vol->fs->ops->read)
+	if (!h->vfs_vol->vfs_fs->vfs_ops->read)
 		return -VFS_ERR_OPERATION_NOT_FOUND;
-	return h->vol->fs->ops->read(h->vol->ctx, h, dst, n);
+	return h->vfs_vol->vfs_fs->vfs_ops->read(h->vfs_vol->ctx, h, dst, n);
 }
 
 // Escreve um arquivo
-ssize_t vfs_write(handle_t *h, const void *src, size_t n) {
+ssize_t vfs_write(vfs_handle_t *h, const void *src, size_t n) {
 	if (!h || !src || n == 0)
 		return -VFS_ERR_INVALID;
-	if (!h->vol)
+	if (!h->vfs_vol)
 		return -VFS_ERR_VOL_NOT_FOUND;
-	if (!h->vol->fs)
+	if (!h->vfs_vol->vfs_fs)
 		return -VFS_ERR_FS_NOT_FOUND;
-	if (!h->vol->fs->ops)
+	if (!h->vfs_vol->vfs_fs->vfs_ops)
 		return -VFS_ERR_OPERATION_NOT_FOUND;
-	if (!h->vol->fs->ops->write)
+	if (!h->vfs_vol->vfs_fs->vfs_ops->write)
 		return -VFS_ERR_OPERATION_NOT_FOUND;
-	return h->vol->fs->ops->write(h->vol->ctx, h, src, n);
+	return h->vfs_vol->vfs_fs->vfs_ops->write(h->vfs_vol->ctx, h, src, n);
 }
 
 // Cria um arquivo
@@ -308,52 +308,50 @@ int vfs_create(const char *path) {
 	if (*p == 0)
 		return -VFS_ERR_INVALID;
 
-	vol_t *vol = vfs_find_vol(name);
+	vfs_vol_t *vol = vfs_find_vol(name);
 	if (!vol)
 		return -VFS_ERR_VOL_NOT_FOUND;
-	if (!vfs_check_fs(vol->fs))
+	if (!vfs_check_fs(vol->vfs_fs))
 		return -VFS_ERR_INVALID;
 
-	if (!vol)
-		return -VFS_ERR_VOL_NOT_FOUND;
-	if (!vol->fs)
+	if (!vol->vfs_fs)
 		return -VFS_ERR_FS_NOT_FOUND;
-	if (!vol->fs->ops)
+	if (!vol->vfs_fs->vfs_ops)
 		return -VFS_ERR_OPERATION_NOT_FOUND;
-	if (!vol->fs->ops->create)
+	if (!vol->vfs_fs->vfs_ops->create)
 		return -VFS_ERR_OPERATION_NOT_FOUND;
 
-	return vol->fs->ops->create(vol->ctx, p);
+	return vol->vfs_fs->vfs_ops->create(vol->ctx, p);
 }
 
 // Fecha um arquivo
-int vfs_close(handle_t *h) {
+int vfs_close(vfs_handle_t *h) {
 	if (!h)
 		return -VFS_ERR_INVALID;
-	if (!h->vol)
+	if (!h->vfs_vol)
 		return -VFS_ERR_VOL_NOT_FOUND;
-	if (!h->vol->fs)
+	if (!h->vfs_vol->vfs_fs)
 		return -VFS_ERR_FS_NOT_FOUND;
-	if (!h->vol->fs->ops)
+	if (!h->vfs_vol->vfs_fs->vfs_ops)
 		return -VFS_ERR_OPERATION_NOT_FOUND;
-	if (!h->vol->fs->ops->close)
+	if (!h->vfs_vol->vfs_fs->vfs_ops->close)
 		return -VFS_ERR_OPERATION_NOT_FOUND;
-	return h->vol->fs->ops->close(h->vol->ctx, h);
+	return h->vfs_vol->vfs_fs->vfs_ops->close(h->vfs_vol->ctx, h);
 }
 
 // Pega stat de um arquivo
-int vfs_stat(handle_t *h, stat_t *out) {
+int vfs_stat(vfs_handle_t *h, vfs_stat_t *out) {
 	if (!h || !out)
 		return -VFS_ERR_INVALID;
-	if (!h->vol)
+	if (!h->vfs_vol)
 		return -VFS_ERR_VOL_NOT_FOUND;
-	if (!h->vol->fs)
+	if (!h->vfs_vol->vfs_fs)
 		return -VFS_ERR_FS_NOT_FOUND;
-	if (!h->vol->fs->ops)
+	if (!h->vfs_vol->vfs_fs->vfs_ops)
 		return -VFS_ERR_OPERATION_NOT_FOUND;
-	if (!h->vol->fs->ops->stat)
+	if (!h->vfs_vol->vfs_fs->vfs_ops->stat)
 		return -VFS_ERR_OPERATION_NOT_FOUND;
-	return h->vol->fs->ops->stat(h->vol->ctx, h, out);
+	return h->vfs_vol->vfs_fs->vfs_ops->stat(h->vfs_vol->ctx, h, out);
 }
 
 // Desmonta um volume
@@ -371,15 +369,15 @@ int vfs_unmount(const char *volname) {
 	memcpy(name, volname, len);
 	name[len] = 0;
 
-	vol_t *vol = vfs_find_vol(name);
+	vfs_vol_t *vol = vfs_find_vol(name);
 	if (!vol)
 		return -VFS_ERR_VOL_NOT_FOUND;
-	if (!vol->fs)
+	if (!vol->vfs_fs)
 		return -VFS_ERR_FS_NOT_FOUND;
-	if (!vol->fs->ops || !vol->fs->ops->unmount)
+	if (!vol->vfs_fs->vfs_ops || !vol->vfs_fs->vfs_ops->unmount)
 		return -VFS_ERR_OPERATION_NOT_FOUND;
 
-	int ret = vol->fs->ops->unmount(vol->ctx);
+	int ret = vol->vfs_fs->vfs_ops->unmount(vol->ctx);
 
 	if (ret != VFS_ERR_OK)
 		return ret;

@@ -6,26 +6,34 @@
 #include <sched/cap.h>
 #include <sched/thread.h>
 #include <types.h>
+#include <vfs.h>
 
 #define THREAD_PER_PROCESS 8
 #define CAP_PER_PROCESS 16
+#define MAX_HANDLES_PER_PROCESS 32
 
 typedef enum {
 	PROCESS_NORMAL = 0,
 	PROCESS_DYING,
 } process_state_t;
 
+typedef struct  {
+	vfs_handle_t *handles[MAX_HANDLES_PER_PROCESS];
+	size_t num_handles;
+} handle_table_t;
+
 typedef struct process {
-	mailbox_t mailbox;
-	thread_t threads[THREAD_PER_PROCESS];
-	cap_t caps[CAP_PER_PROCESS];
-	uint32_t num_threads;
-	struct process *prev;
-	struct process *next;
-	struct process *parent;
-	uintptr_t cr3;
+	mailbox_t 		mailbox;
+	thread_t 		threads[THREAD_PER_PROCESS];
+	cap_t 			caps[CAP_PER_PROCESS];
+	handle_table_t 	*handle_table;
+	uint32_t 		num_threads;
+	struct process 	*prev;
+	struct process 	*next;
+	struct process 	*parent;
+	uintptr_t 		cr3;
 	process_state_t state;
-	pid_t pid;
+	pid_t 			pid;
 } process_t;
 
 extern process_t *first_process;
